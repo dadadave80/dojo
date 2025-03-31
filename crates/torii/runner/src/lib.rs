@@ -20,12 +20,12 @@ use camino::Utf8PathBuf;
 use constants::UDC_ADDRESS;
 use dojo_metrics::exporters::prometheus::PrometheusRecorder;
 use dojo_world::contracts::world::WorldContractReader;
+use sqlx::SqlitePool;
 use sqlx::sqlite::{
     SqliteAutoVacuum, SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous,
 };
-use sqlx::SqlitePool;
-use starknet::providers::jsonrpc::HttpTransport;
 use starknet::providers::JsonRpcClient;
+use starknet::providers::jsonrpc::HttpTransport;
 use tempfile::{NamedTempFile, TempDir};
 use tokio::sync::broadcast;
 use tokio::sync::broadcast::Sender;
@@ -40,7 +40,7 @@ use torii_sqlite::simple_broker::SimpleBroker;
 use torii_sqlite::types::{Contract, ContractType, Model};
 use torii_sqlite::{Sql, SqlConfig};
 use tracing::{error, info, warn};
-use tracing_subscriber::{fmt, EnvFilter};
+use tracing_subscriber::{EnvFilter, fmt};
 use url::form_urlencoded;
 
 mod constants;
@@ -248,6 +248,13 @@ impl Runner {
             self.args.relay.peers,
         )
         .expect("Failed to start libp2p relay server");
+
+        // Print the relay URL at startup
+        let relay_url = format!(
+            "ws://localhost:{}/", // Assuming a default localhost setup for the relay
+            self.args.relay.websocket_port
+        );
+        info!(target: LOG_TARGET, relay_url = %relay_url, "Starting libp2p relay server");
 
         let addr = SocketAddr::new(self.args.server.http_addr, self.args.server.http_port);
 
